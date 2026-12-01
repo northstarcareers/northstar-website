@@ -693,3 +693,31 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   .page-hero-bg::after { background: linear-gradient(180deg, rgba(252, 251, 248, .8) 0%, rgba(252, 251, 248, .9) 55%, rgba(252, 251, 248, 1) 100%); }
 }
 @media (prefers-reduced-motion: reduce) { .page-hero-bg img { animation: none; } }
+
+/* Where you can work: six workplace types */
+.workplaces-section { padding-top: clamp(24px, 4vw, 48px); }
+.workplaces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.workplace {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 26px 24px 22px; transition: transform .3s var(--ease, ease), box-shadow .3s;
+}
+.workplace:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(29, 53, 102, .10); }
+.wp-icon { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; margin-bottom: 16px; color: var(--ink); }
+.workplace .wp-icon .icon { width: 30px; height: 30px; }
+.workplace h3 { font-size: 1.1875rem; margin-bottom: 2px; }
+.wp-de { font: 400 1.0625rem/1.3 var(--serif); color: var(--muted); margin-bottom: 10px; }
+.workplace p:last-child { margin: 0; font-size: .9875rem; }
+/* soft pastel tile per type */
+.workplace.t1 .wp-icon { background: #E3EEFB; }
+.workplace.t2 .wp-icon { background: #FCEBD7; }
+.workplace.t3 .wp-icon { background: #DDF3EC; }
+.workplace.t4 .wp-icon { background: #E9E4FA; }
+.workplace.t5 .wp-icon { background: #FBE3E3; }
+.workplace.t6 .wp-icon { background: #E1ECFA; }
+@media (max-width: 980px) { .workplaces { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) {
+  .workplaces { gap: 12px; }
+  .workplace { padding: 20px 16px 18px; }
+  .wp-icon { width: 46px; height: 46px; margin-bottom: 12px; }
+  .workplace h3 { font-size: 1.0625rem; }
+}
