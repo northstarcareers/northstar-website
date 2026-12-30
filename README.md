@@ -33,7 +33,7 @@ Visitors can learn about the pathway, see salaries and pricing, and book a **fre
 | Fonts | Archivo and Instrument Serif (Google Fonts) |
 | Database | [Supabase](https://supabase.com) (PostgreSQL) with Row Level Security |
 | Photos | Free images from [Unsplash](https://unsplash.com/license) |
-| Hosting | Netlify or Cloudflare Pages (static hosting) |
+| Hosting | Cloudflare Workers static assets (free), domain northstargermany.com |
 
 ## Project structure
 
@@ -64,7 +64,7 @@ No installation needed.
 
 1. Clone the repository
    ```
-   git clone https://github.com/bharath107/northstar-website.git
+   git clone https://github.com/northstarcareers/northstar-website.git
    ```
 2. Open `index.html` in your browser, or in VS Code right click it and choose **Open with Live Server** for automatic reloads while editing.
 
@@ -79,21 +79,22 @@ To set up your own database, run `supabase-setup.sql` once in the Supabase SQL E
 
 ## Deployment
 
-The site is static, so any static host works. With Netlify:
+The site is hosted on **Cloudflare** (Workers static assets, free plan) and is connected to this repository.
+Every push to `main` is built and published automatically in about a minute.
 
-1. **Add new site → Import an existing project → GitHub**, then pick this repository
-2. Leave the build command and publish directory empty
-3. Deploy. Every push to `main` then updates the live site automatically.
-
-Full instructions, including connecting a custom domain, are in [`docs/SETUP.md`](docs/SETUP.md).
+* `wrangler.jsonc` holds the Cloudflare settings (publish the repo root, show `404.html` for unknown pages, clean URLs such as `/about`)
+* `.assetsignore` lists repo files that are not published (README, docs, integrations, SQL setup)
+* `robots.txt` and `sitemap.xml` help Google find every page
+* `.github/workflows/keep-supabase-awake.yml` pings Supabase twice a week so the free project never pauses
+* `integrations/` holds the optional Google Sheet and email alert for new consultation requests
 
 ## Before going live
 
-- [ ] Replace placeholder testimonials and team profiles with real ones (with permission)
 - [ ] Add the registered address to the privacy policy and terms
 - [ ] Add the refund and cancellation policy to the terms
 - [ ] Confirm the Instagram and YouTube handles
 - [ ] Have the legal pages reviewed
+- [ ] Connect northstargermany.com in Cloudflare and submit the sitemap in Google Search Console
 
 ## Credits
 
