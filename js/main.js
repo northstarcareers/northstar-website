@@ -230,14 +230,61 @@ function focusStep(step) {
   if (el) el.focus({ preventScroll: true });
 }
 
-function show(i, dir) {
-  current = Math.max(0, Math.min(i, steps.length - 1));
+// ----- Wizard frame: navy side rail with a progress ring and section list -----
+const SECTIONS = [
+  { name: "About you", from: 0 },        // questions 1 to 4
+  { name: "Your background", from: 4 },  // 5 to 6
+  { name: "Your plans", from: 6 },       // 7 to 8
+  { name: "Your questions", from: 8 },   // 9 to 11
+  { name: "Confirm", from: 11 }          // 12
+];
+const secOf = (i) => SECTIONS.reduce((n, s, k) => (i >= s.from ? k : n), 0);
+const RING = 2 * Math.PI * 52;
+
+const rail = document.createElement("aside");
+rail.className = "wiz-rail";
+rail.setAttribute("aria-hidden", "true");
+rail.innerHTML =
+  '<div class="wiz-ring"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/>' +
+  '<circle class="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg>' +
+  '<img class="wiz-star" src="assets/logo-mark-128.png" alt="" width="64" height="64"></div>' +
+  '<div class="wiz-meta"><p class="wiz-pct">0% complete</p><p class="wiz-sec-now"></p></div>' +
+  '<ol class="wiz-sections">' + SECTIONS.map((s) => '<li><span class="wiz-dot"></span><span>' + s.name + "</span></li>").join("") + "</ol>" +
+  '<p class="wiz-note">Free, about 2 minutes, no obligation.</p>';
+const main = document.createElement("div");
+main.className = "wiz-main";
+while (form.firstChild) main.appendChild(form.firstChild);
+form.append(rail, main);
+form.classList.add("is-wizard");
+const ringFg = rail.querySelector(".ring-fg");
+const star = rail.querySelector(".wiz-star");
+const pct = rail.querySelector(".wiz-pct");
+const secNow = rail.querySelector(".wiz-sec-now");
+const secItems = [...rail.querySelectorAll(".wiz-sections li")];
+
+// Stagger the answers of every choice question
+form.querySelectorAll(".choices").forEach((c) => [...c.children].forEach((el, k) => el.style.setProperty("--i", k)));
+
+function progress(done) {
+  const p = Math.round(done * 100);
+  ringFg.style.strokeDashoffset = RING * (1 - done);
+  star.style.transform = "rotate(" + (done * 360) + "deg)";
+  pct.textContent = p + "% complete";
+  bar.style.width = p + "%";
+}
+
+function paint() {
   steps.forEach((s, n) => {
     s.classList.toggle("is-active", n === current);
-    s.classList.toggle("from-back", n === current && dir < 0);
     s.setAttribute("aria-hidden", n === current ? "false" : "true");
   });
-  bar.style.width = ((current) / steps.length * 100) + "%";
+  const sec = secOf(current);
+  secItems.forEach((li, k) => {
+    li.classList.toggle("is-done", k < sec);
+    li.classList.toggle("is-now", k === sec);
+  });
+  secNow.textContent = SECTIONS[sec].name;
+  progress(current / steps.length);
   label.textContent = "Question " + (current + 1) + " of " + steps.length;
   backBtn.hidden = current === 0;
   form.classList.toggle("has-started", current > 0);
@@ -245,10 +292,31 @@ function show(i, dir) {
   nextBtn.hidden = last;
   nav.querySelector(".step-hint").hidden = last;
   setStatus("");
-  if (started) {
-    focusStep(steps[current]);
-    const top = form.getBoundingClientRect().top;
-    if (top < 0 || top > innerHeight * 0.4) form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+let switching = 0;
+function show(i, dir) {
+  const prev = steps[current];
+  const target = Math.max(0, Math.min(i, steps.length - 1));
+  const token = ++switching;
+  const enter = () => {
+    if (token !== switching) return;
+    steps.forEach((s) => s.classList.remove("is-leaving", "leave-back", "from-back"));
+    current = target;
+    if (dir < 0) steps[current].classList.add("from-back");
+    paint();
+    if (started) {
+      focusStep(steps[current]);
+      const top = form.getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight * 0.4) form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    }
+  };
+  if (started && !reduceMotion && prev && target !== current) {
+    prev.classList.add("is-leaving");
+    if (dir < 0) prev.classList.add("leave-back");
+    setTimeout(enter, 230);
+  } else {
+    enter();
   }
 }
 
@@ -373,7 +441,9 @@ form.addEventListener("submit", async (e) => {
 function finish(name) {
   const done = form.querySelector(".form-done");
   done.querySelector(".done-name").textContent = (name || "").split(/\s+/)[0] || "doctor";
-  bar.style.width = "100%";
+  progress(1);
+  secItems.forEach((li) => { li.classList.add("is-done"); li.classList.remove("is-now"); });
+  secNow.textContent = "Request sent";
   form.classList.add("is-done");
   done.hidden = false;
   done.focus({ preventScroll: true });
