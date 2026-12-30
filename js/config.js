@@ -5,5 +5,5 @@
 // it can never read, change or delete existing rows.
 
 window.SITE_CONFIG = {
-  FORM_ENDPOINT: ""
+  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbzCg7VIYSZCqwb1FijAyfZezJoDNjyTVEbXebW2roCD6I94PE1Vdxh3Gh2ckPIzNw9Gow/exec"
 };
