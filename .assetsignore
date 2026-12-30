@@ -7,6 +7,5 @@ wrangler.jsonc
 README.md
 docs
 integrations
-supabase-setup.sql
 node_modules
 .wrangler

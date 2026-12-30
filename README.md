@@ -2,7 +2,7 @@
 
 The website for **Northstar**, a service that guides Indian doctors from their MBBS in India to a medical career in Germany: German language, state selection, documents, visa, FSP, Approbation and settling in.
 
-Visitors can learn about the pathway, see salaries and pricing, and book a **free consultation** through a form that saves directly into a secure database.
+Visitors can learn about the pathway, see salaries and pricing, and book a **free consultation** through a form that saves each request into a Google Sheet and emails the team.
 
 ## Pages
 
@@ -31,7 +31,7 @@ Visitors can learn about the pathway, see salaries and pricing, and book a **fre
 |---|---|
 | Frontend | HTML5, CSS3 (custom properties, Grid, Flexbox), vanilla JavaScript |
 | Fonts | Archivo and Instrument Serif (Google Fonts) |
-| Database | [Supabase](https://supabase.com) (PostgreSQL) with Row Level Security |
+| Form storage | Google Sheet via a Google Apps Script in Northstar's Google Workspace (no separate database) |
 | Photos | Free images from [Unsplash](https://unsplash.com/license) |
 | Hosting | Cloudflare Workers static assets (free), domain northstargermany.com |
 
@@ -51,11 +51,12 @@ northstar-website/
 │   └── style.css         All styling: design tokens, layout, motion, responsive rules
 ├── js/
 │   ├── main.js           Menu, animations, self check, form handling
-│   └── config.js         Supabase URL and public key
+│   └── config.js         Address of the Google script the form sends to
 ├── assets/               Logo and favicon
-├── supabase-setup.sql    Creates the database table and its security rules
+├── 404.html              "Page not found" page
+├── integrations/         Google Apps Script for the form, with setup steps
 └── docs/
-    └── SETUP.md          Step by step guide: database, hosting and domain
+    └── SETUP.md          Step by step guide: form, hosting and domain
 ```
 
 ## Run it locally
@@ -68,14 +69,14 @@ No installation needed.
    ```
 2. Open `index.html` in your browser, or in VS Code right click it and choose **Open with Live Server** for automatic reloads while editing.
 
-## How the form and database work
+## How the form works
 
 1. A visitor fills in the consultation form on `contact.html`.
-2. `js/main.js` checks every answer, then sends it to the `consultation_requests` table in Supabase.
-3. **Row Level Security** allows the public to *insert* a request and nothing else. Nobody on the internet can read, change or delete submitted data, even though the public key is in the page.
-4. The Northstar team reads new requests in the Supabase dashboard (Table Editor).
+2. `js/main.js` checks every answer, then sends it to the Google Apps Script set in `js/config.js`.
+3. The script checks the answers again, adds a row to the "Requests" sheet and emails hello@northstargermany.com.
+4. The script can only add rows. Nobody on the internet can read the sheet through it.
 
-To set up your own database, run `supabase-setup.sql` once in the Supabase SQL Editor and put your project URL and publishable key in `js/config.js`. Never put a secret or service role key in this repository.
+Setup steps: [`integrations/README.md`](integrations/README.md).
 
 ## Deployment
 
@@ -83,10 +84,8 @@ The site is hosted on **Cloudflare** (Workers static assets, free plan) and is c
 Every push to `main` is built and published automatically in about a minute.
 
 * `wrangler.jsonc` holds the Cloudflare settings (publish the repo root, show `404.html` for unknown pages, clean URLs such as `/about`)
-* `.assetsignore` lists repo files that are not published (README, docs, integrations, SQL setup)
+* `.assetsignore` lists repo files that are not published (README, docs, integrations)
 * `robots.txt` and `sitemap.xml` help Google find every page
-* `.github/workflows/keep-supabase-awake.yml` pings Supabase twice a week so the free project never pauses
-* `integrations/` holds the optional Google Sheet and email alert for new consultation requests
 
 ## Before going live
 

@@ -1,10 +1,9 @@
-// Supabase connection. Find these in Supabase: Project Settings > API Keys.
-// The publishable key is designed to be public. It is safe ONLY because Row Level Security
-// in supabase-setup.sql allows the public to insert rows and nothing else.
-// NEVER put a "secret" or "service_role" key here.
+// Where the consultation form sends its answers.
+// Paste the Google Apps Script "Web app URL" here (it ends in /exec).
+// Setup steps: integrations/README.md
+// This URL is public by design. The script only appends new requests;
+// it can never read, change or delete existing rows.
 
 window.SITE_CONFIG = {
-  SUPABASE_URL: "https://ychnziwyyolawxpicars.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_BH-BwhyDs8wVsPsCc6E_Cw_QZXSglC4",
-  TABLE: "consultation_requests"
+  FORM_ENDPOINT: ""
 };

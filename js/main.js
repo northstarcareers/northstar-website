@@ -151,7 +151,7 @@ if (check) {
 }
 
 // ===========================================================
-// 2. Contact and free consultation form -> Supabase
+// 2. Contact and free consultation form -> Google Sheet (Apps Script)
 // ===========================================================
 const form = document.getElementById("contact-form");
 if (form) {
@@ -159,12 +159,7 @@ const statusEl = form.querySelector(".form-status");
 const submitBtn = form.querySelector("button[type=submit]");
 const BTN_TEXT = submitBtn.textContent;
 const cfg = window.SITE_CONFIG || {};
-
-const configured =
-  cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("YOUR-PROJECT") &&
-  cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.startsWith("YOUR-");
-
-const db = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+const endpoint = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.FORM_ENDPOINT || "") ? cfg.FORM_ENDPOINT : "";
 
 function setStatus(text, type) {
   statusEl.textContent = text;
@@ -248,8 +243,8 @@ form.addEventListener("submit", async (e) => {
     return;
   }
 
-  if (!db) {
-    setStatus("The form is not connected yet. Add your Supabase URL and key in js/config.js.", "error");
+  if (!endpoint) {
+    setStatus("The form is not connected yet. Please message us on WhatsApp instead.", "error");
     return;
   }
 
@@ -257,15 +252,32 @@ form.addEventListener("submit", async (e) => {
   submitBtn.textContent = "Sending…";
   setStatus("");
 
-  // Insert only; the public is not allowed to read rows back
   delete data.updates_answer;   // only used for the check above
-  const { error } = await db.from(cfg.TABLE).insert(data);
+  data.page = location.pathname;
+
+  // text/plain keeps this a "simple" request, so no CORS preflight is needed
+  let ok = false;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(data),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    const out = await res.json().catch(() => ({}));
+    ok = res.ok && out.ok === true;
+    if (!ok) console.error("Form endpoint answered:", res.status, out);
+  } catch (err) {
+    console.error(err);
+  }
 
   submitBtn.disabled = false;
   submitBtn.textContent = BTN_TEXT;
 
-  if (error) {
-    console.error(error);
+  if (!ok) {
     setStatus("Your request was not sent. Check your connection and try again, or message us on WhatsApp.", "error");
     return;
   }

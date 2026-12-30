@@ -1,44 +1,41 @@
-# Consultation alerts: Google Sheet + email
+# Consultation form: Google Sheet + email alert
 
-Every new consultation request is still saved in Supabase first. This adds:
+The consultation form on the Contact page sends each request straight to a small
+Google Apps Script in Northstar's Google Workspace. The script:
 
-* a new row in a Google Sheet ("Requests" tab) that the team can open on any phone
-* an email alert to hello@northstargermany.com, where Reply answers the student directly
+* checks the answers (same rules as the form)
+* adds the request as a new row in a Google Sheet ("Requests" tab)
+* emails an alert to hello@northstargermany.com, where Reply answers the student directly
 
-The website itself does not change. Supabase sends each new row to a small Google Apps Script.
-Only real, saved requests trigger it, and the script ignores anything without the secret key.
+There is no separate database. The script can only add rows; nobody can read the sheet through it.
 
-## Part 1: Google Sheet and script (Sahel's Google Workspace account)
+## Setup (once, about 10 minutes, in Sahel's Google Workspace account)
 
 1. Go to sheets.google.com and create a blank sheet. Name it **Northstar consultation requests**.
 2. In the sheet: **Extensions** > **Apps Script**.
 3. Delete everything in the editor and paste the whole of `consultation-alerts.gs`.
-4. At the top, change `SECRET` to a long random text (letters and numbers only, 30+ characters).
-   Keep it private. If needed, change `NOTIFY_TO`.
-5. Click **Save** (disk icon).
-6. Test: choose **testAlert** in the function list at the top and click **Run**.
-   Google asks for permission the first time: **Review permissions** > choose the account > **Allow**.
+   Change `NOTIFY_TO` at the top if the alerts should go somewhere else.
+4. Click **Save** (disk icon).
+5. Test: choose **testAlert** in the function list at the top and click **Run**.
+   The first time, Google asks for permission: **Review permissions** > choose the account > **Allow**.
    A "Requests" tab with one test row appears, and a test email arrives. Delete the test row afterwards.
-7. **Deploy** > **New deployment** > gear icon > **Web app**.
+6. **Deploy** > **New deployment** > gear icon > **Web app**:
+   * Description: `Northstar form`
    * Execute as: **Me**
    * Who has access: **Anyone**
-   * Click **Deploy** and copy the **Web app URL** (ends in `/exec`).
+   * Click **Deploy** and copy the **Web app URL** (starts with `https://script.google.com/macros/s/` and ends in `/exec`).
+7. Put that URL in `js/config.js` as `FORM_ENDPOINT` and push (or send it to the developer).
+8. Submit the form once on the website. A row and an email should arrive within a minute.
 
-## Part 2: Supabase webhook
+## Using the sheet
 
-1. supabase.com > project **medical-pathway-site** > **Database** > **Webhooks**
-   (or **Integrations** > **Database Webhooks**). Click **Enable webhooks** if asked.
-2. **Create a new hook**:
-   * Name: `consultation_alert`
-   * Table: `consultation_requests`
-   * Events: **Insert** only
-   * Type: **HTTP Request**, Method: **POST**
-   * URL: the Web app URL + `?key=` + your SECRET, for example
-     `https://script.google.com/macros/s/AKfy.../exec?key=YOUR_SECRET`
-   * Timeout: 5000 ms
-3. Save. Submit the form on the website once to test: a row and an email should arrive within a minute.
+* Newest requests are at the bottom.
+* The last column, **Follow-up (team notes)**, starts as "New". Change it to Contacted, Called, Enrolled and so on.
+* Share the sheet with Akash (Share button) so both of you can see it on your phones.
+* Delete rows of people who do not join after 12 months, as the privacy policy says.
 
 ## If you change the script later
 
 **Deploy** > **Manage deployments** > pencil icon > Version: **New version** > **Deploy**.
-The URL stays the same, so Supabase needs no change.
+The URL stays the same, so the website needs no change.
+Creating a *New deployment* instead gives a new URL, which would then have to go into `js/config.js`.
