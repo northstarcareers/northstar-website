@@ -151,7 +151,7 @@ if (check) {
 }
 
 // ===========================================================
-// 2. Contact and free consultation form -> Google Sheet (Apps Script)
+// 2. Consultation form: one question at a time -> Google Sheet (Apps Script)
 // ===========================================================
 const form = document.getElementById("contact-form");
 if (form) {
@@ -161,85 +161,171 @@ const BTN_TEXT = submitBtn.textContent;
 const cfg = window.SITE_CONFIG || {};
 const endpoint = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.FORM_ENDPOINT || "") ? cfg.FORM_ENDPOINT : "";
 
+const steps = [...form.querySelectorAll(".step")];
+const backBtn = form.querySelector(".step-back");
+const nextBtn = form.querySelector(".step-next");
+const nav = form.querySelector(".step-nav");
+const bar = form.querySelector(".step-bar span");
+const label = form.querySelector(".step-label");
+let current = 0;
+let started = false;   // don't steal focus or scroll before the visitor interacts
+
 function setStatus(text, type) {
   statusEl.textContent = text;
   statusEl.className = "form-status " + (type || "");
 }
 
-function validate(d) {
-  const errors = [];
-  form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
-  const mark = (id, msg) => {
-    document.getElementById(id).setAttribute("aria-invalid", "true");
-    errors.push(msg);
+const text = (f, k) => (f.get(k) || "").toString().trim();
+function collect() {
+  const f = new FormData(form);
+  return {
+    full_name: text(f, "full_name"),
+    email: text(f, "email").toLowerCase(),
+    whatsapp: text(f, "whatsapp"),
+    country: text(f, "country"),
+    professional_status: text(f, "professional_status"),
+    qualification: text(f, "qualification"),
+    start_timeline: text(f, "start_timeline"),
+    preferred_time: text(f, "preferred_time"),
+    topic: text(f, "topic"),
+    heard_from: text(f, "heard_from"),
+    wants_updates: f.get("wants_updates") === "yes",
+    updates_answer: f.get("wants_updates") || "",
+    consent: f.get("consent") === "on",
+    website: text(f, "website")
   };
-  if (d.full_name.length < 2) mark("full_name", "Enter your full name.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) mark("email", "Enter a valid email address.");
-  if (!/^\+?[0-9\s()-]{7,20}$/.test(d.whatsapp)) mark("whatsapp", "Enter your WhatsApp number with country code.");
-  if (d.country.length < 2) mark("country", "Enter the country you live in.");
-  if (!d.professional_status) mark("professional_status", "Choose your current professional status.");
-  if (!d.qualification) mark("qualification", "Choose your medical qualification.");
-  if (!d.start_timeline) mark("start_timeline", "Choose when you plan to start.");
-  if (!d.preferred_time) mark("preferred_time", "Choose the best time to call you.");
-  if (d.topic.length < 3) mark("topic", "Tell us what you would like to discuss.");
-  if (d.heard_from.length < 2) mark("heard_from", "Tell us how you heard about Northstar.");
-  if (!d.updates_answer) mark("wants_updates", "Choose whether you would like updates from Northstar.");
-  if (!d.consent) mark("consent", "Tick the box to agree to the privacy policy.");
-  return errors;
 }
 
-// Pick an answer by pressing its letter (A, B, C…) while inside a question
+// Returns [{ id, msg }] for every problem
+function problems(d) {
+  const p = [];
+  const add = (id, msg) => p.push({ id, msg });
+  if (d.full_name.length < 2) add("full_name", "Please enter your full name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) add("email", "Please enter a valid email address.");
+  if (!/^\+?[0-9\s()-]{7,20}$/.test(d.whatsapp)) add("whatsapp", "Please enter your WhatsApp number with country code, for example +91 98765 43210.");
+  if (d.country.length < 2) add("country", "Please enter the country you live in.");
+  if (!d.professional_status) add("professional_status", "Please choose one answer.");
+  if (!d.qualification) add("qualification", "Please choose one answer.");
+  if (!d.start_timeline) add("start_timeline", "Please choose one answer.");
+  if (!d.preferred_time) add("preferred_time", "Please choose one answer.");
+  if (d.topic.length < 3) add("topic", "Please tell us briefly what you would like to discuss.");
+  if (d.heard_from.length < 2) add("heard_from", "Please tell us how you heard about Northstar.");
+  if (!d.updates_answer) add("wants_updates", "Please choose Yes or No.");
+  if (!d.consent) add("consent", "Please tick the box to agree to the privacy policy.");
+  return p;
+}
+
+const stepOf = (id) => steps.findIndex((s) => s.querySelector("#" + id));
+
+function clearMarks(scope) {
+  scope.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+}
+function mark(list) {
+  list.forEach(({ id }) => document.getElementById(id).setAttribute("aria-invalid", "true"));
+}
+
+function focusStep(step) {
+  const el = step.querySelector("input:not([type=radio]):not([type=checkbox]), textarea") ||
+             step.querySelector("input:checked") || step.querySelector("input");
+  if (el) el.focus({ preventScroll: true });
+}
+
+function show(i, dir) {
+  current = Math.max(0, Math.min(i, steps.length - 1));
+  steps.forEach((s, n) => {
+    s.classList.toggle("is-active", n === current);
+    s.classList.toggle("from-back", n === current && dir < 0);
+    s.setAttribute("aria-hidden", n === current ? "false" : "true");
+  });
+  bar.style.width = ((current) / steps.length * 100) + "%";
+  label.textContent = "Question " + (current + 1) + " of " + steps.length;
+  backBtn.hidden = current === 0;
+  form.classList.toggle("has-started", current > 0);
+  const last = current === steps.length - 1;
+  nextBtn.hidden = last;
+  nav.querySelector(".step-hint").hidden = last;
+  setStatus("");
+  if (started) {
+    focusStep(steps[current]);
+    const top = form.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * 0.4) form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
+}
+
+function next() {
+  started = true;
+  const step = steps[current];
+  clearMarks(step);
+  const here = problems(collect()).filter((p) => step.querySelector("#" + p.id));
+  if (here.length) {
+    mark(here);
+    setStatus(here[0].msg, "error");
+    focusStep(step);
+    return;
+  }
+  show(current + 1, 1);
+}
+function back() { started = true; show(current - 1, -1); }
+
+form.classList.add("is-stepped");
+show(0, 1);
+nextBtn.addEventListener("click", next);
+backBtn.addEventListener("click", back);
+
+// Enter = next question (Shift+Enter makes a new line in the text box)
 form.addEventListener("keydown", (e) => {
-  const group = e.target.closest(".choice-group");
-  if (!group || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && current < steps.length - 1) {
+    if (e.target.matches("textarea") && e.target.value.trim() === "") return;
+    if (e.target.matches("button, a")) return;
+    e.preventDefault();
+    next();
+    return;
+  }
+  // Letter keys pick an answer, unless the visitor is typing in a text box
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (e.target.matches("input[type=text], input[type=email], input[type=tel], textarea")) return;
+  const group = steps[current].querySelector(".choice-group");
+  if (!group) return;
   const idx = e.key.toUpperCase().charCodeAt(0) - 65;
   const inputs = group.querySelectorAll("input[type=radio]");
   if (idx >= 0 && idx < inputs.length) {
     e.preventDefault();
     inputs[idx].checked = true;
     inputs[idx].focus();
-    group.removeAttribute("aria-invalid");
+    inputs[idx].dispatchEvent(new Event("change", { bubbles: true }));
   }
 });
+
+// Picking an answer moves on by itself after a short moment
+let autoTimer;
 form.addEventListener("change", (e) => {
   const group = e.target.closest(".choice-group");
   if (group) group.removeAttribute("aria-invalid");
+  if (e.target.type === "radio" && steps[current].contains(e.target)) {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(next, 380);
+  }
+});
+form.addEventListener("input", (e) => {
+  if (e.target.hasAttribute("aria-invalid")) { e.target.removeAttribute("aria-invalid"); setStatus(""); }
 });
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = new FormData(form);
+  started = true;
+  const data = collect();
 
   // Bots fill the hidden field; pretend success and store nothing
-  if (f.get("website")) {
-    form.reset();
-    setStatus("Request sent. We will contact you on WhatsApp to fix a time.", "ok");
-    return;
-  }
+  if (data.website) { finish(data.full_name); return; }
+  delete data.website;
 
-  const text = (k) => (f.get(k) || "").toString().trim();
-  const data = {
-    full_name: text("full_name"),
-    email: text("email").toLowerCase(),
-    whatsapp: text("whatsapp"),
-    country: text("country"),
-    professional_status: text("professional_status"),
-    qualification: text("qualification"),
-    start_timeline: text("start_timeline"),
-    preferred_time: text("preferred_time"),
-    topic: text("topic"),
-    heard_from: text("heard_from"),
-    wants_updates: f.get("wants_updates") === "yes",
-    updates_answer: f.get("wants_updates") || "",
-    consent: f.get("consent") === "on"
-  };
-
-  const errors = validate(data);
-  if (errors.length) {
-    setStatus(errors[0], "error");
-    const bad = form.querySelector("[aria-invalid=true]");
-    (bad.matches("fieldset") ? bad.querySelector("input") : bad).focus();
-    bad.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  clearMarks(form);
+  const all = problems(data);
+  if (all.length) {
+    mark(all);
+    const i = stepOf(all[0].id);
+    if (i !== current) show(i, -1);
+    setStatus(all[0].msg, "error");
     return;
   }
 
@@ -281,8 +367,17 @@ form.addEventListener("submit", async (e) => {
     setStatus("Your request was not sent. Check your connection and try again, or message us on WhatsApp.", "error");
     return;
   }
-
-  form.reset();
-  setStatus("Request sent. We will contact you on WhatsApp within one working day to fix a time for your free consultation.", "ok");
+  finish(data.full_name);
 });
+
+function finish(name) {
+  const done = form.querySelector(".form-done");
+  done.querySelector(".done-name").textContent = (name || "").split(/\s+/)[0] || "doctor";
+  bar.style.width = "100%";
+  form.classList.add("is-done");
+  done.hidden = false;
+  done.focus({ preventScroll: true });
+  form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  form.reset();
+}
 }
