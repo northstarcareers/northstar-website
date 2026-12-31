@@ -510,6 +510,8 @@ if (roadmap) {
     const s = traveller.offsetWidth / 2;
     traveller.style.transform = "translate(" + (p.x - s) + "px," + (p.y - s) + "px)";
     items.forEach((li, i) => li.classList.toggle("is-reached", at >= stops[i] - 2));
+    // Photos appear a little before the star arrives
+    items.forEach((li) => { const t = li.getBoundingClientRect().top; if (t < innerHeight * 0.85) li.classList.add("is-near"); });
     roadmap.classList.toggle("is-done", at >= len - 4);
   }
 
