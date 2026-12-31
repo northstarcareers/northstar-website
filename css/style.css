@@ -1203,3 +1203,87 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   .stop-icon { top: 24px; right: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .line-4::after { transform: none !important; transition: none; } }
+
+/* ---------- 35. CONSULTATION FORM: all questions open, animated ---------- */
+.form.is-open .step-progress {
+  display: flex; align-items: center; gap: 14px; position: sticky; top: 76px; z-index: 5;
+  margin: 0 -8px 6px; padding: 12px 8px; background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px;
+}
+.form.is-open .step-bar { height: 8px; }
+.form.is-open .step-bar span { background: linear-gradient(90deg, var(--ink), #3D69B8); transition: width .6s var(--ease); position: relative; }
+.form.is-open.is-complete .step-bar span { background: linear-gradient(90deg, var(--star), var(--star-btn)); }
+.form.is-open .step-label { min-width: 11ch; text-align: right; }
+.form.is-open.is-complete .step-label { color: #1E8E4E; }
+
+.form.is-open .step {
+  position: relative; display: grid; gap: 10px; padding: 18px 18px 18px 58px; margin: 0 -18px; border-radius: 14px;
+  transition: background .35s, box-shadow .35s, opacity .6s var(--ease), transform .6s var(--ease);
+}
+.form.is-open .step::before { /* gold bar that slides in on the question you are answering */
+  content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 4px; background: var(--star);
+  transform: scaleY(0); transition: transform .35s var(--ease);
+}
+.form.is-open .step.is-focus { background: #F4F8FE; box-shadow: 0 0 0 1px #DCE6F5; }
+.form.is-open .step.is-focus::before { transform: scaleY(1); }
+.form.is-open .step-num {
+  display: grid; place-items: center; position: absolute; left: 14px; top: 18px; margin: 0;
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid #C9D6EA; background: #fff;
+  font-size: .8125rem; font-weight: 800; color: var(--muted); transition: all .35s var(--ease);
+}
+.form.is-open .step-num span { display: none; }
+.form.is-open .step.is-answered .step-num { background: var(--star); border-color: var(--star); color: transparent; transform: scale(1.08); }
+.form.is-open .step.is-answered .step-num::after {
+  content: ""; position: absolute; width: 11px; height: 6px; border: solid var(--ink); border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-1px) rotate(-45deg); animation: pop .35s var(--ease) both;
+}
+.form.is-open .step-title { margin: 0; font-weight: 700; color: var(--ink); }
+
+/* Questions slide in one after another */
+.form.is-open .step.q-hidden { opacity: 0; transform: translateY(28px); }
+.form.is-open .step.q-in .choice { animation: q-rise .5s var(--ease) both; animation-delay: calc(.1s + var(--i, 0) * .05s); }
+
+/* Text answers: underline draws in on focus */
+.form.is-open .step input[type=text], .form.is-open .step input[type=email],
+.form.is-open .step input[type=tel], .form.is-open .step textarea {
+  background-image: linear-gradient(var(--ink), var(--ink)); background-repeat: no-repeat;
+  background-position: 0 100%; background-size: 0% 2px; transition: background-size .45s var(--ease), border-color .2s, box-shadow .2s;
+}
+.form.is-open .step input:focus, .form.is-open .step textarea:focus { background-size: 100% 2px; }
+
+/* Answer cards: lift, pop when picked, letter becomes a tick */
+.form.is-open .choice { transition: transform .2s var(--ease), box-shadow .2s, border-color .2s, background .2s; }
+.form.is-open .choice:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(29, 53, 102, .35); }
+.form.is-open .choice.pop { animation: choice-pop .4s var(--ease); }
+@keyframes choice-pop { 40% { transform: scale(1.04); } }
+.form.is-open .choice:has(input:checked) { box-shadow: 0 0 0 3px rgba(248, 184, 0, .28); }
+.form.is-open .choice .key { position: relative; }
+.form.is-open .choice:has(input:checked) .key { color: transparent; }
+.form.is-open .choice:has(input:checked) .key::after {
+  content: ""; position: absolute; width: 10px; height: 5px; border: solid var(--star); border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg); animation: pop .3s var(--ease) both;
+}
+
+/* Errors: the question shakes gently */
+.form.is-open .step.shake { animation: q-shake .45s ease; }
+@keyframes q-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Send button glows once everything is answered */
+.form.is-open .step-last .btn { position: relative; overflow: hidden; margin-top: 8px; }
+.form.is-open.is-complete .step-last .btn { animation: send-glow 1.8s ease-in-out infinite; }
+.form.is-open.is-complete .step-last .btn::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .65), transparent); animation: shine 2.2s ease-in-out infinite;
+}
+@keyframes send-glow { 50% { box-shadow: 0 0 0 8px rgba(255, 213, 79, .25), 0 14px 30px -12px rgba(255, 190, 40, .9); } }
+@keyframes shine { to { left: 120%; } }
+
+@media (max-width: 640px) {
+  .form.is-open .step { padding: 16px 12px 16px 48px; margin: 0 -12px; }
+  .form.is-open .step-num { left: 8px; width: 28px; height: 28px; }
+  .form.is-open .step-progress { top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form.is-open .step, .form.is-open .choice { transition: none; animation: none !important; }
+  .form.is-open.is-complete .step-last .btn, .form.is-open.is-complete .step-last .btn::after { animation: none; }
+}

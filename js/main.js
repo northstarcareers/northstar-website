@@ -151,7 +151,7 @@ if (check) {
 }
 
 // ===========================================================
-// 2. Consultation form: one question at a time -> Google Sheet (Apps Script)
+// 2. Consultation form: all questions open, animated -> Google Sheet (Apps Script)
 // ===========================================================
 const form = document.getElementById("contact-form");
 if (form) {
@@ -162,13 +162,8 @@ const cfg = window.SITE_CONFIG || {};
 const endpoint = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.FORM_ENDPOINT || "") ? cfg.FORM_ENDPOINT : "";
 
 const steps = [...form.querySelectorAll(".step")];
-const backBtn = form.querySelector(".step-back");
-const nextBtn = form.querySelector(".step-next");
-const nav = form.querySelector(".step-nav");
 const bar = form.querySelector(".step-bar span");
 const label = form.querySelector(".step-label");
-let current = 0;
-let started = false;   // don't steal focus or scroll before the visitor interacts
 
 function setStatus(text, type) {
   statusEl.textContent = text;
@@ -204,155 +199,61 @@ function problems(d) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) add("email", "Please enter a valid email address.");
   if (!/^\+?[0-9\s()-]{7,20}$/.test(d.whatsapp)) add("whatsapp", "Please enter your WhatsApp number with country code, for example +91 98765 43210.");
   if (d.country.length < 2) add("country", "Please enter the country you live in.");
-  if (!d.professional_status) add("professional_status", "Please choose one answer.");
-  if (!d.qualification) add("qualification", "Please choose one answer.");
-  if (!d.start_timeline) add("start_timeline", "Please choose one answer.");
-  if (!d.preferred_time) add("preferred_time", "Please choose one answer.");
+  if (!d.professional_status) add("professional_status", "Please choose your professional status.");
+  if (!d.qualification) add("qualification", "Please choose your medical qualification.");
+  if (!d.start_timeline) add("start_timeline", "Please choose when you plan to start.");
+  if (!d.preferred_time) add("preferred_time", "Please choose the best time to call you.");
   if (d.topic.length < 3) add("topic", "Please tell us briefly what you would like to discuss.");
   if (d.heard_from.length < 2) add("heard_from", "Please tell us how you heard about Northstar.");
-  if (!d.updates_answer) add("wants_updates", "Please choose Yes or No.");
+  if (!d.updates_answer) add("wants_updates", "Please choose Yes or No for updates.");
   if (!d.consent) add("consent", "Please tick the box to agree to the privacy policy.");
   return p;
 }
 
-const stepOf = (id) => steps.findIndex((s) => s.querySelector("#" + id));
-
-function clearMarks(scope) {
-  scope.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
-}
-function mark(list) {
-  list.forEach(({ id }) => document.getElementById(id).setAttribute("aria-invalid", "true"));
-}
-
-function focusStep(step) {
-  const el = step.querySelector("input:not([type=radio]):not([type=checkbox]), textarea") ||
-             step.querySelector("input:checked") || step.querySelector("input");
-  if (el) el.focus({ preventScroll: true });
-}
-
-// ----- Wizard frame: navy side rail with a progress ring and section list -----
-const SECTIONS = [
-  { name: "About you", from: 0 },        // questions 1 to 4
-  { name: "Your background", from: 4 },  // 5 to 6
-  { name: "Your plans", from: 6 },       // 7 to 8
-  { name: "Your questions", from: 8 },   // 9 to 11
-  { name: "Confirm", from: 11 }          // 12
-];
-const secOf = (i) => SECTIONS.reduce((n, s, k) => (i >= s.from ? k : n), 0);
-const RING = 2 * Math.PI * 52;
-
-const rail = document.createElement("aside");
-rail.className = "wiz-rail";
-rail.setAttribute("aria-hidden", "true");
-rail.innerHTML =
-  '<div class="wiz-ring"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/>' +
-  '<circle class="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg>' +
-  '<img class="wiz-star" src="assets/logo-mark-128.png" alt="" width="64" height="64"></div>' +
-  '<div class="wiz-meta"><p class="wiz-pct">0% complete</p><p class="wiz-sec-now"></p></div>' +
-  '<ol class="wiz-sections">' + SECTIONS.map((s) => '<li><span class="wiz-dot"></span><span>' + s.name + "</span></li>").join("") + "</ol>" +
-  '<p class="wiz-note">Free, about 2 minutes, no obligation.</p>';
-const main = document.createElement("div");
-main.className = "wiz-main";
-while (form.firstChild) main.appendChild(form.firstChild);
-form.append(rail, main);
-form.classList.add("is-wizard");
-const ringFg = rail.querySelector(".ring-fg");
-const star = rail.querySelector(".wiz-star");
-const pct = rail.querySelector(".wiz-pct");
-const secNow = rail.querySelector(".wiz-sec-now");
-const secItems = [...rail.querySelectorAll(".wiz-sections li")];
-
-// Stagger the answers of every choice question
+// ----- Animated, all-open layout -----
+form.classList.add("is-open");
 form.querySelectorAll(".choices").forEach((c) => [...c.children].forEach((el, k) => el.style.setProperty("--i", k)));
 
-function progress(done) {
-  const p = Math.round(done * 100);
-  ringFg.style.strokeDashoffset = RING * (1 - done);
-  star.style.transform = "rotate(" + (done * 360) + "deg)";
-  pct.textContent = p + "% complete";
+// Each question slides in as it scrolls into view
+if ("IntersectionObserver" in window && !reduceMotion) {
+  steps.forEach((s) => s.classList.add("q-hidden"));
+  const qio = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) { en.target.classList.remove("q-hidden"); en.target.classList.add("q-in"); qio.unobserve(en.target); }
+  }), { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+  steps.forEach((s) => qio.observe(s));
+}
+
+// Progress: which questions are answered
+function progress() {
+  const d = collect();
+  const bad = new Set(problems(d).map((x) => x.id));
+  let done = 0;
+  steps.forEach((s) => {
+    const ids = [...s.querySelectorAll("[id]")].map((el) => el.id).filter((id) => id !== "contact-form");
+    const answered = ids.length > 0 && ids.every((id) => !bad.has(id)) && ids.some((id) => ["full_name","email","whatsapp","country","professional_status","qualification","start_timeline","preferred_time","topic","heard_from","wants_updates","consent"].includes(id));
+    s.classList.toggle("is-answered", answered);
+    if (answered) done++;
+  });
+  const p = Math.round((done / steps.length) * 100);
   bar.style.width = p + "%";
+  label.textContent = done === steps.length ? "All set, ready to send" : done + " of " + steps.length + " answered";
+  form.classList.toggle("is-complete", done === steps.length);
 }
+progress();
 
-function paint() {
-  steps.forEach((s, n) => {
-    s.classList.toggle("is-active", n === current);
-    s.setAttribute("aria-hidden", n === current ? "false" : "true");
-  });
-  const sec = secOf(current);
-  secItems.forEach((li, k) => {
-    li.classList.toggle("is-done", k < sec);
-    li.classList.toggle("is-now", k === sec);
-  });
-  secNow.textContent = SECTIONS[sec].name;
-  progress(current / steps.length);
-  label.textContent = "Question " + (current + 1) + " of " + steps.length;
-  backBtn.hidden = current === 0;
-  form.classList.toggle("has-started", current > 0);
-  const last = current === steps.length - 1;
-  nextBtn.hidden = last;
-  nav.querySelector(".step-hint").hidden = last;
-  setStatus("");
-}
+// Highlight the question being answered
+form.addEventListener("focusin", (e) => {
+  const s = e.target.closest(".step");
+  steps.forEach((x) => x.classList.toggle("is-focus", x === s));
+});
+form.addEventListener("focusout", () => setTimeout(() => {
+  if (!form.contains(document.activeElement)) steps.forEach((x) => x.classList.remove("is-focus"));
+}, 0));
 
-let switching = 0;
-function show(i, dir) {
-  const prev = steps[current];
-  const target = Math.max(0, Math.min(i, steps.length - 1));
-  const token = ++switching;
-  const enter = () => {
-    if (token !== switching) return;
-    steps.forEach((s) => s.classList.remove("is-leaving", "leave-back", "from-back"));
-    current = target;
-    if (dir < 0) steps[current].classList.add("from-back");
-    paint();
-    if (started) {
-      focusStep(steps[current]);
-      const top = form.getBoundingClientRect().top;
-      if (top < 0 || top > innerHeight * 0.4) form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    }
-  };
-  if (started && !reduceMotion && prev && target !== current) {
-    prev.classList.add("is-leaving");
-    if (dir < 0) prev.classList.add("leave-back");
-    setTimeout(enter, 230);
-  } else {
-    enter();
-  }
-}
-
-function next() {
-  started = true;
-  const step = steps[current];
-  clearMarks(step);
-  const here = problems(collect()).filter((p) => step.querySelector("#" + p.id));
-  if (here.length) {
-    mark(here);
-    setStatus(here[0].msg, "error");
-    focusStep(step);
-    return;
-  }
-  show(current + 1, 1);
-}
-function back() { started = true; show(current - 1, -1); }
-
-form.classList.add("is-stepped");
-show(0, 1);
-nextBtn.addEventListener("click", next);
-backBtn.addEventListener("click", back);
-
-// Enter = next question (Shift+Enter makes a new line in the text box)
+// Letter keys pick an answer in the focused choice group
 form.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && current < steps.length - 1) {
-    if (e.target.matches("textarea") && e.target.value.trim() === "") return;
-    if (e.target.matches("button, a")) return;
-    e.preventDefault();
-    next();
-    return;
-  }
-  // Letter keys pick an answer, unless the visitor is typing in a text box
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-  if (e.target.matches("input[type=text], input[type=email], input[type=tel], textarea")) return;
-  const group = steps[current].querySelector(".choice-group");
+  const group = e.target.closest(".choice-group");
   if (!group) return;
   const idx = e.key.toUpperCase().charCodeAt(0) - 65;
   const inputs = group.querySelectorAll("input[type=radio]");
@@ -364,36 +265,37 @@ form.addEventListener("keydown", (e) => {
   }
 });
 
-// Picking an answer moves on by itself after a short moment
-let autoTimer;
 form.addEventListener("change", (e) => {
   const group = e.target.closest(".choice-group");
   if (group) group.removeAttribute("aria-invalid");
-  if (e.target.type === "radio" && steps[current].contains(e.target)) {
-    clearTimeout(autoTimer);
-    autoTimer = setTimeout(next, 380);
-  }
+  const choice = e.target.closest(".choice");
+  if (choice && !reduceMotion) { choice.classList.remove("pop"); void choice.offsetWidth; choice.classList.add("pop"); }
+  if (e.target.matches("input") && e.target.hasAttribute("aria-invalid")) e.target.removeAttribute("aria-invalid");
+  progress();
 });
 form.addEventListener("input", (e) => {
   if (e.target.hasAttribute("aria-invalid")) { e.target.removeAttribute("aria-invalid"); setStatus(""); }
+  progress();
 });
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  started = true;
   const data = collect();
 
   // Bots fill the hidden field; pretend success and store nothing
   if (data.website) { finish(data.full_name); return; }
   delete data.website;
 
-  clearMarks(form);
+  form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
   const all = problems(data);
   if (all.length) {
-    mark(all);
-    const i = stepOf(all[0].id);
-    if (i !== current) show(i, -1);
-    setStatus(all[0].msg, "error");
+    all.forEach(({ id }) => document.getElementById(id).setAttribute("aria-invalid", "true"));
+    const first = document.getElementById(all[0].id);
+    const s = first.closest(".step");
+    s.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    if (!reduceMotion) { s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); }
+    (first.matches("fieldset") ? first.querySelector("input") : first).focus({ preventScroll: true });
+    setStatus(all.length === 1 ? all[0].msg : all[0].msg + " (" + all.length + " questions still need an answer.)", "error");
     return;
   }
 
@@ -441,9 +343,6 @@ form.addEventListener("submit", async (e) => {
 function finish(name) {
   const done = form.querySelector(".form-done");
   done.querySelector(".done-name").textContent = (name || "").split(/\s+/)[0] || "doctor";
-  progress(1);
-  secItems.forEach((li) => { li.classList.add("is-done"); li.classList.remove("is-now"); });
-  secNow.textContent = "Request sent";
   form.classList.add("is-done");
   done.hidden = false;
   done.focus({ preventScroll: true });
