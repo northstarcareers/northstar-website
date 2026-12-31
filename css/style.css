@@ -1159,3 +1159,46 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   .ms-pin { grid-row: 1 / span 2; align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .roadmap.is-ready .ms-photo { transition: none; } }
+
+/* ---------- 34. HOME: four stages as connected cards ---------- */
+.line-4 { counter-reset: stop; }
+.line-4 .stop { position: relative; z-index: 1; }
+.line-4 .stop {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r);
+  padding: 22px 22px 24px 84px; margin-bottom: 14px;
+  box-shadow: 0 16px 36px -28px rgba(29, 53, 102, .45);
+  transition: opacity .8s var(--ease), transform .6s var(--ease), box-shadow .35s var(--ease), border-color .35s;
+  transition-delay: var(--d, 0s);
+}
+.line-4 .stop:last-child { margin-bottom: 0; background: var(--ink); border-color: var(--ink); }
+.line-4 .stop:last-child h3 { color: #fff; }
+.line-4 .stop:last-child p { color: rgba(255, 255, 255, .78); }
+.line-4 .stop.in:hover, .line-4 .stop:not(.reveal):hover { transition-delay: 0s; transform: translateY(-4px); box-shadow: 0 24px 44px -26px rgba(29, 53, 102, .55); border-color: #F3DC9B; }
+.line-4 .stop::before { left: 22px; top: 22px; z-index: 1; background: #fff; }
+.line-4 .stop:last-child::before { background: var(--star); border-color: var(--star); color: var(--ink); }
+.line-4::before { left: 43px; top: 30px; bottom: 30px; background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 12px); width: 2px; z-index: 0; }
+.line-4::after { /* gold progress that draws when the section comes into view */
+  content: ""; position: absolute; left: 42px; top: 30px; width: 4px; border-radius: 4px; height: calc(100% - 60px); background: var(--star);
+  transform: scaleY(0); transform-origin: top; transition: transform 1.6s var(--ease) .2s; z-index: 0;
+}
+.line-4.in::after { transform: none; }
+.stop-icon {
+  position: absolute; right: 18px; top: 18px; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--tint); color: var(--ink); display: grid; place-items: center;
+}
+.stop-icon .icon { width: 20px; height: 20px; }
+.line-4 .stop:last-child .stop-icon { background: rgba(255, 255, 255, .12); color: var(--star); }
+.line-4 .stop h3 { padding: 8px 48px 0 0; margin-bottom: 6px; }
+
+@media (min-width: 980px) {
+  .line-4 { grid-template-columns: repeat(4, 1fr); gap: 32px; align-items: stretch; }
+  .line-4 .stop { padding: 84px 24px 26px; margin: 0; }
+  .line-4 .stop h3 { padding: 0; }
+  .line-4 .stop::before { left: 24px; top: 24px; }
+  .line-4::before { left: 46px; right: 46px; top: 45px; bottom: auto; height: 2px; width: auto;
+    background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+  .line-4::after { left: 46px; top: 44px; height: 4px; border-radius: 4px; width: calc(100% - 92px); transform: scaleX(0); transform-origin: left; }
+  .line-4.in::after { transform: none; }
+  .stop-icon { top: 24px; right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .line-4::after { transform: none !important; transition: none; } }
