@@ -451,3 +451,74 @@ function finish(name) {
   form.reset();
 }
 }
+
+// ===========================================================
+// 3. Pathway roadmap: the road draws and the star travels as you scroll
+// ===========================================================
+const roadmap = document.querySelector("[data-roadmap]");
+if (roadmap) {
+  const svg = roadmap.querySelector(".road");
+  const base = svg.querySelector(".road-base"), dash = svg.querySelector(".road-dash"), done = svg.querySelector(".road-done");
+  const traveller = roadmap.querySelector(".road-traveller");
+  const pins = [...roadmap.querySelectorAll(".ms-pin")];
+  const items = [...roadmap.querySelectorAll(".milestone")];
+  const start = roadmap.querySelector(".road-start .rp-dot");
+  const end = roadmap.querySelector(".road-end .rp-dot");
+  let len = 0, stops = [];
+
+  const centre = (el) => {
+    const r = el.getBoundingClientRect(), b = roadmap.getBoundingClientRect();
+    return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2 };
+  };
+
+  function build() {
+    const pts = [start, ...pins, end].map(centre);
+    const narrow = innerWidth <= 820;
+    let d = "M" + pts[0].x + " " + pts[0].y;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dy = b.y - a.y;
+      // On wide screens the road swings out to each side between stops, like a winding road
+      const swing = narrow ? 0 : (i % 2 ? 1 : -1) * 62;   // stays inside the middle lane, clear of the cards
+      d += " C" + (a.x + swing) + " " + (a.y + dy * 0.45) + " " + (b.x + swing) + " " + (b.y - dy * 0.45) + " " + b.x + " " + b.y;
+    }
+    [base, dash, done].forEach((p) => p.setAttribute("d", d));
+    len = done.getTotalLength();
+    done.style.strokeDasharray = len + " " + len;
+    // Where along the road each pin sits, to know when the star has reached it
+    stops = pins.map((pin) => {
+      const c = centre(pin);
+      let lo = 0, hi = len;
+      for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (done.getPointAtLength(mid).y < c.y) lo = mid; else hi = mid; }
+      return lo;
+    });
+    update();
+  }
+
+  function update() {
+    if (!len) return;
+    const r = roadmap.getBoundingClientRect();
+    // The star sits at 55% of the screen height as you scroll through the roadmap
+    const target = innerHeight * 0.55 - r.top;
+    let f = reduceMotion ? 1 : Math.max(0, Math.min(1, target / r.height));
+    // Map vertical position to distance along the road
+    let lo = 0, hi = len;
+    const y = f * r.height;
+    for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (done.getPointAtLength(mid).y < y) lo = mid; else hi = mid; }
+    const at = reduceMotion ? len : lo;
+    done.style.strokeDashoffset = len - at;
+    const p = done.getPointAtLength(at);
+    const s = traveller.offsetWidth / 2;
+    traveller.style.transform = "translate(" + (p.x - s) + "px," + (p.y - s) + "px)";
+    items.forEach((li, i) => li.classList.toggle("is-reached", at >= stops[i] - 2));
+    roadmap.classList.toggle("is-done", at >= len - 4);
+  }
+
+  let ticking = false;
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } };
+  roadmap.classList.add("is-ready", "is-live");
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", () => requestAnimationFrame(build));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+  addEventListener("load", build);
+  build();
+}
