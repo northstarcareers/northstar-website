@@ -16,6 +16,7 @@
   --accent:  #9A6A00;   /* deep gold for icons and small highlights (readable on paper) */
   --tint:    #FDF3D6;   /* soft gold background for selected answers */
   --star:    #F8B800;   /* logo gold, used sparingly */
+  --star-btn: #FFD54F;  /* lighter yellow for buttons */
   --night:   #071533;   /* only behind the large photo */
   --sky:     #F0F5FC;   /* light blue sections, from the logo blue */
   --sky-2:   #E6EEF9;   /* slightly deeper light blue */
@@ -82,14 +83,14 @@ p  { margin: 0 0 1em; max-width: 66ch; }
   text-decoration: none; cursor: pointer;
   transition: background .15s, border-color .15s, color .15s;
 }
-.btn:hover { background: var(--star); border-color: var(--star); color: var(--ink); }
+.btn:hover { background: var(--star-btn); border-color: var(--star-btn); color: var(--ink); }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn-ghost:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn-signal:hover, .btn-on-dark:hover { color: var(--ink); }
 .btn-small { padding: 11px 18px; font-size: .9375rem; }
 .btn-block { width: 100%; }
-.btn-signal { background: var(--star); border-color: var(--star); color: var(--ink); }
-.btn-signal:hover { background: #ffc94d; border-color: #ffc94d; }
+.btn-signal { background: var(--star-btn); border-color: var(--star-btn); color: var(--ink); }
+.btn-signal:hover { background: #FFCA28; border-color: #FFCA28; }
 .btn-on-dark { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
 .btn-on-dark:hover { background: #fff; color: var(--ink); border-color: #fff; }
 .btn-wa { background: #1FA855; border-color: #1FA855; color: #fff; }
@@ -903,7 +904,7 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
 /* Buttons */
 .form.is-wizard .step-next svg { transition: transform .25s var(--ease); }
 .form.is-wizard .step-next:hover svg { transform: scale(1.2) rotate(-8deg); }
-.form.is-wizard .step-last .btn { box-shadow: 0 12px 28px -12px rgba(248, 184, 0, .9); transition: transform .2s var(--ease), box-shadow .2s; }
+.form.is-wizard .step-last .btn { box-shadow: 0 12px 28px -12px rgba(255, 213, 79, .9); transition: transform .2s var(--ease), box-shadow .2s; }
 .form.is-wizard .step-last .btn:hover { transform: translateY(-2px); }
 
 /* Thank you: the ring completes, the tick draws itself, gold sparks burst */
