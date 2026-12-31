@@ -179,13 +179,8 @@ function collect() {
     whatsapp: text(f, "whatsapp"),
     country: text(f, "country"),
     professional_status: text(f, "professional_status"),
-    qualification: text(f, "qualification"),
-    start_timeline: text(f, "start_timeline"),
-    preferred_time: text(f, "preferred_time"),
     topic: text(f, "topic"),
     heard_from: text(f, "heard_from"),
-    wants_updates: f.get("wants_updates") === "yes",
-    updates_answer: f.get("wants_updates") || "",
     consent: f.get("consent") === "on",
     website: text(f, "website")
   };
@@ -200,12 +195,6 @@ function problems(d) {
   if (!/^\+?[0-9\s()-]{7,20}$/.test(d.whatsapp)) add("whatsapp", "Please enter your WhatsApp number with country code, for example +91 98765 43210.");
   if (d.country.length < 2) add("country", "Please enter the country you live in.");
   if (!d.professional_status) add("professional_status", "Please choose your professional status.");
-  if (!d.qualification) add("qualification", "Please choose your medical qualification.");
-  if (!d.start_timeline) add("start_timeline", "Please choose when you plan to start.");
-  if (!d.preferred_time) add("preferred_time", "Please choose the best time to call you.");
-  if (d.topic.length < 3) add("topic", "Please tell us briefly what you would like to discuss.");
-  if (d.heard_from.length < 2) add("heard_from", "Please tell us how you heard about Northstar.");
-  if (!d.updates_answer) add("wants_updates", "Please choose Yes or No for updates.");
   if (!d.consent) add("consent", "Please tick the box to agree to the privacy policy.");
   return p;
 }
@@ -230,14 +219,19 @@ function progress() {
   let done = 0;
   steps.forEach((s) => {
     const ids = [...s.querySelectorAll("[id]")].map((el) => el.id).filter((id) => id !== "contact-form");
-    const answered = ids.length > 0 && ids.every((id) => !bad.has(id)) && ids.some((id) => ["full_name","email","whatsapp","country","professional_status","qualification","start_timeline","preferred_time","topic","heard_from","wants_updates","consent"].includes(id));
+    const keys = ids.filter((id) => ["full_name","email","whatsapp","country","professional_status","topic","heard_from","consent"].includes(id));
+    const optional = keys.length === 1 && (keys[0] === "topic" || keys[0] === "heard_from");
+    const answered = keys.length > 0 && (optional ? d[keys[0]].length > 0 : keys.every((id) => !bad.has(id)));
     s.classList.toggle("is-answered", answered);
     if (answered) done++;
   });
-  const p = Math.round((done / steps.length) * 100);
+  const ready = problems(d).length === 0;
+  // Optional questions do not hold the bar back: once all required ones are done it is full
+  const p = ready ? 100 : Math.round((done / steps.length) * 100);
   bar.style.width = p + "%";
-  label.textContent = done === steps.length ? "All set, ready to send" : done + " of " + steps.length + " answered";
-  form.classList.toggle("is-complete", done === steps.length);
+  const needed = form.querySelectorAll(".step").length;
+  label.textContent = problems(d).length === 0 ? "All set, ready to send" : done + " of " + needed + " answered";
+  form.classList.toggle("is-complete", problems(d).length === 0);
 }
 progress();
 
@@ -308,7 +302,6 @@ form.addEventListener("submit", async (e) => {
   submitBtn.textContent = "Sending…";
   setStatus("");
 
-  delete data.updates_answer;   // only used for the check above
   data.page = location.pathname;
 
   // text/plain keeps this a "simple" request, so no CORS preflight is needed

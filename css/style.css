@@ -1287,3 +1287,4 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   .form.is-open .step, .form.is-open .choice { transition: none; animation: none !important; }
   .form.is-open.is-complete .step-last .btn, .form.is-open.is-complete .step-last .btn::after { animation: none; }
 }
+.opt { font-weight: 400; color: var(--muted); font-size: .875em; }

@@ -19,9 +19,6 @@ const MAX_PER_HOUR = 40;          // simple protection against spam floods
 
 const CHOICES = {
   professional_status: ['MBBS student', 'Intern', 'MBBS graduate', 'PG resident', 'Specialist doctor', 'Other'],
-  qualification: ['MBBS', 'MD or MS', 'DNB', 'BDS', 'Nursing or allied health', 'Other'],
-  start_timeline: ['Immediately', 'Within 3 months', 'In 3 to 6 months', 'In 6 to 12 months', 'Just researching'],
-  preferred_time: ['Morning, 9 am to 12 pm', 'Afternoon, 12 pm to 5 pm', 'Evening, 5 pm to 9 pm', 'Any time'],
 };
 
 // Column order in the sheet: [field, column title]
@@ -71,12 +68,12 @@ function doPost(e) {
     whatsapp: d.whatsapp,
     country: d.country,
     professional_status: d.professional_status,
-    qualification: d.qualification,
-    start_timeline: d.start_timeline,
-    preferred_time: d.preferred_time,
+    qualification: '',      // no longer asked on the form
+    start_timeline: '',     // no longer asked on the form
+    preferred_time: '',     // no longer asked on the form
     topic: d.topic,
     heard_from: d.heard_from,
-    wants_updates: d.wants_updates === true ? 'Yes' : 'No',
+    wants_updates: '',      // no longer asked on the form
     follow_up: 'New',
   };
   const values = FIELDS.map(([key]) => String(r[key]));
@@ -113,19 +110,19 @@ function check_(d) {
   for (const k in CHOICES) {
     if (CHOICES[k].indexOf(d[k]) === -1) return k;
   }
-  if (!str('topic', 3, 1000)) return 'topic';
-  if (!str('heard_from', 2, 120)) return 'heard_from';
-  if (typeof d.wants_updates !== 'boolean') return 'wants_updates';
+  if (!str('topic', 0, 1000)) return 'topic';            // optional
+  if (!str('heard_from', 0, 120)) return 'heard_from';   // optional
   if (d.consent !== true) return 'consent';
   return '';
 }
 
 function sendAlert_(r, values) {
-  const shown = FIELDS.filter(([k]) => k !== 'follow_up');
+  const shown = FIELDS.filter(([k]) => k !== 'follow_up' && String(r[k] || '') !== '');
+  const shownValues = shown.map(([k]) => String(r[k]));
   const rows = shown.map(([, title], i) =>
     '<tr><td style="padding:6px 12px 6px 0;color:#5b6b85;vertical-align:top;white-space:nowrap">' +
     esc_(title) + '</td><td style="padding:6px 0;color:#1D3566">' +
-    esc_(values[i]).replace(/\n/g, '<br>') + '</td></tr>').join('');
+    esc_(shownValues[i]).replace(/\n/g, '<br>') + '</td></tr>').join('');
 
   const wa = String(r.whatsapp).replace(/[^0-9]/g, '');
   const html =
@@ -140,7 +137,7 @@ function sendAlert_(r, values) {
   MailApp.sendEmail(
     NOTIFY_TO,
     'New consultation request: ' + r.full_name.slice(0, 80),
-    'New consultation request.\n\n' + shown.map(([, t], i) => t + ': ' + values[i]).join('\n'),
+    'New consultation request.\n\n' + shown.map(([, t], i) => t + ': ' + shownValues[i]).join('\n'),
     { htmlBody: html, name: 'Northstar website', replyTo: r.email }
   );
 }
@@ -186,12 +183,8 @@ function testAlert() {
         whatsapp: '+91 98765 43210',
         country: 'India',
         professional_status: 'MBBS graduate',
-        qualification: 'MBBS',
-        start_timeline: 'Within 3 months',
-        preferred_time: 'Evening, 5 pm to 9 pm',
         topic: 'This is a test from the setup. You can delete this row.',
         heard_from: 'Setup test',
-        wants_updates: true,
         consent: true,
       }),
     },
