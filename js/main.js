@@ -227,10 +227,12 @@ function progress() {
   });
   const ready = problems(d).length === 0;
   // Optional questions do not hold the bar back: once all required ones are done it is full
-  const p = ready ? 100 : Math.round((done / steps.length) * 100);
+  // The last step is the consent tick, not a question, so it is not counted
+  const questions = steps.filter((s) => !s.classList.contains("step-last"));
+  const answeredQ = questions.filter((s) => s.classList.contains("is-answered")).length;
+  const p = ready ? 100 : Math.round((answeredQ / steps.length) * 100);
   bar.style.width = p + "%";
-  const needed = form.querySelectorAll(".step").length;
-  label.textContent = problems(d).length === 0 ? "All set, ready to send" : done + " of " + needed + " answered";
+  label.textContent = ready ? "All set, ready to send" : answeredQ + " of " + questions.length + " answered";
   form.classList.toggle("is-complete", problems(d).length === 0);
 }
 progress();
