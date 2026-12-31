@@ -947,3 +947,63 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   .done-icon path { animation: none; stroke-dashoffset: 0; }
   .done-icon i { display: none; }
 }
+
+/* ---------- 31. HOME: guide list, facts, reasons, career ladder ---------- */
+.guide-title { margin: 6px 0 10px; font-weight: 700; color: var(--ink); }
+.guide-list { list-style: none; margin: 0 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+.guide-list li { display: flex; align-items: flex-start; gap: 10px; font-size: .9875rem; color: var(--text); line-height: 1.4; }
+.guide-list .icon { width: 20px; height: 20px; flex: none; padding: 3px; border-radius: 50%; background: var(--tint); color: var(--accent); }
+@media (max-width: 520px) { .guide-list { grid-template-columns: 1fr; } }
+
+.fact-title { margin: 0 0 6px !important; font-weight: 700; color: var(--ink) !important; font-size: 1rem !important; }
+.fact-num:not([data-count]) { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
+
+.reason { position: relative; }
+.reason-n { position: absolute; right: 18px; top: 26px; font: 800 .8125rem var(--sans); color: var(--muted); letter-spacing: .06em; }
+@media (max-width: 1100px) { .reasons { grid-template-columns: repeat(2, 1fr); } .reason:nth-child(3) { border-left: 0; padding-left: 0; } }
+@media (max-width: 640px) { .reasons { grid-template-columns: 1fr; } .reason + .reason { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } }
+
+/* Career ladder: each level steps up like a staircase */
+.ladder { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.rung {
+  position: relative; background: #fff; border: 1px solid var(--line); border-radius: var(--r);
+  padding: 22px 18px 20px; display: flex; flex-direction: column; gap: 6px;
+  margin-bottom: calc(var(--n) * 26px);
+  box-shadow: 0 14px 30px -22px rgba(29, 53, 102, .35);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+.rung:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -22px rgba(29, 53, 102, .45); }
+.rung::before { /* gold bar on top that gets longer as you climb */
+  content: ""; position: absolute; left: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px;
+  width: calc(20% + var(--n) * 15%); background: var(--star);
+}
+.rung-n { font: 800 .8125rem var(--sans); color: var(--muted); letter-spacing: .06em; }
+.rung h3 { margin: 0; font-size: 1.125rem; line-height: 1.2; }
+.rung-role { margin: 0; font-weight: 600; color: var(--accent); font-size: .9375rem; }
+.rung-note { margin: 0; font-size: .8125rem; color: var(--muted); line-height: 1.4; flex: 1; }
+.rung-pay { margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
+.rung-pay div { display: grid; gap: 1px; }
+.rung-pay dt { font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.rung-pay dd { margin: 0; font: 800 1.125rem var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rung-pay div + div dd { font-size: .9375rem; font-weight: 700; color: var(--text); }
+.rung:last-child { background: var(--ink); border-color: var(--ink); }
+.rung:last-child h3, .rung:last-child .rung-pay dd { color: #fff; }
+.rung:last-child .rung-role { color: var(--star); }
+.rung:last-child .rung-note, .rung:last-child .rung-n, .rung:last-child .rung-pay dt, .rung:last-child .rung-pay div + div dd { color: rgba(255, 255, 255, .7); }
+.rung:last-child .rung-pay { border-top-color: rgba(255, 255, 255, .2); }
+.ladder-note { margin-top: 26px; max-width: 80ch; }
+
+@media (max-width: 1100px) {
+  .ladder { grid-template-columns: 1fr; gap: 12px; position: relative; padding-left: 26px; }
+  .ladder::before { content: ""; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; background: linear-gradient(var(--line), var(--star)); }
+  .rung { margin-bottom: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; row-gap: 4px; }
+  .rung::after { content: ""; position: absolute; left: -25px; top: 26px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--star); }
+  .rung > :not(.rung-pay) { grid-column: 1; }
+  .rung-pay { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding: 0 0 0 18px; border-top: 0; border-left: 1px dashed var(--line); align-content: center; }
+  .rung:last-child .rung-pay { border-left-color: rgba(255, 255, 255, .2); }
+}
+@media (max-width: 560px) {
+  .rung { grid-template-columns: 1fr; }
+  .rung-pay { grid-column: 1; grid-row: auto; padding: 12px 0 0; margin-top: 8px; border-left: 0; border-top: 1px dashed var(--line); grid-template-columns: 1fr 1fr; }
+  .rung:last-child .rung-pay { border-top-color: rgba(255, 255, 255, .2); }
+}
