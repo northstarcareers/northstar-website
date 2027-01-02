@@ -965,11 +965,11 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
 @media (max-width: 640px) { .reasons { grid-template-columns: 1fr; } .reason + .reason { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } }
 
 /* Career ladder: each level steps up like a staircase */
-.ladder { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.ladder { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
 .rung {
   position: relative; background: #fff; border: 1px solid var(--line); border-radius: var(--r);
   padding: 22px 18px 20px; display: flex; flex-direction: column; gap: 6px;
-  margin-bottom: calc(var(--n) * 26px);
+  margin-top: calc((4 - var(--n)) * 30px);   /* equal bottoms, each level's top a step higher */
   box-shadow: 0 14px 30px -22px rgba(29, 53, 102, .35);
   transition: transform .3s var(--ease), box-shadow .3s var(--ease);
 }
@@ -997,7 +997,7 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
 @media (max-width: 1100px) {
   .ladder { grid-template-columns: 1fr; gap: 12px; position: relative; padding-left: 26px; }
   .ladder::before { content: ""; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; background: linear-gradient(var(--line), var(--star)); }
-  .rung { margin-bottom: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; row-gap: 4px; }
+  .rung { margin-bottom: 0; margin-top: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; row-gap: 4px; }
   .rung::after { content: ""; position: absolute; left: -25px; top: 26px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--star); }
   .rung > :not(.rung-pay) { grid-column: 1; }
   .rung-pay { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding: 0 0 0 18px; border-top: 0; border-left: 1px dashed var(--line); align-content: center; }
