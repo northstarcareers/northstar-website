@@ -1307,10 +1307,10 @@ figcaption, .hero-photo figcaption { font-size: .75rem; font-weight: 600; letter
   background: var(--ink); color: #fff; font-style: normal; font-weight: 700; font-size: .875rem;
   opacity: 0; transform: translateY(8px) scale(.8); pointer-events: none;
 }
-.road-end.party .party-tag { animation: tag-pop .6s cubic-bezier(.3, 1.6, .5, 1) .35s forwards; }
-.roadmap.is-done .party-tag { opacity: 1; transform: none; }
-@keyframes tag-pop { to { opacity: 1; transform: none; } }
+/* Hidden until the star arrives; pops out then, and hides again if you scroll back up */
+.party-tag { visibility: hidden; transition: opacity .5s cubic-bezier(.3, 1.6, .5, 1) .3s, transform .5s cubic-bezier(.3, 1.6, .5, 1) .3s, visibility 0s .8s; }
+.roadmap.is-done .party-tag { visibility: visible; opacity: 1; transform: none; transition-delay: .3s, .3s, 0s; }
 .road-end.party b { animation: end-title 1s ease .2s; }
 @keyframes end-title { 30% { color: #B88700; } }
-@media (prefers-reduced-motion: reduce) { .party-tag { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .party-tag { transform: none; transition: none; } }
 @media (max-width: 820px) { .party-tag { font-size: .8125rem; } }

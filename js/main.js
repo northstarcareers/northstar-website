@@ -393,12 +393,12 @@ if (roadmap) {
     const r = roadmap.getBoundingClientRect();
     // The star sits at 55% of the screen height as you scroll through the roadmap
     const target = innerHeight * 0.55 - r.top;
-    let f = reduceMotion ? 1 : Math.max(0, Math.min(1, target / r.height));
+    const f = Math.max(0, Math.min(1, target / r.height));
     // Map vertical position to distance along the road
     let lo = 0, hi = len;
     const y = f * r.height;
     for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (done.getPointAtLength(mid).y < y) lo = mid; else hi = mid; }
-    const at = reduceMotion ? len : lo;
+    const at = lo;   // follows scrolling for everyone; with reduced motion the CSS simply skips the transitions
     done.style.strokeDashoffset = len - at;
     const p = done.getPointAtLength(at);
     const s = traveller.offsetWidth / 2;
