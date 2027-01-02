@@ -406,7 +406,59 @@ if (roadmap) {
     items.forEach((li, i) => li.classList.toggle("is-reached", at >= stops[i] - 2));
     // Photos appear a little before the star arrives
     items.forEach((li) => { const t = li.getBoundingClientRect().top; if (t < innerHeight * 0.85) li.classList.add("is-near"); });
-    roadmap.classList.toggle("is-done", at >= len - 4);
+    const finished = at >= len - 4;
+    if (finished && !roadmap.classList.contains("is-done")) celebrate();
+    roadmap.classList.toggle("is-done", finished);
+  }
+
+  // Celebration when the star reaches Approbation: burst of confetti and stars, shockwaves, a pop-up label
+  let lastParty = 0;
+  function celebrate() {
+    const now = performance.now();
+    if (reduceMotion || now - lastParty < 2500) return;
+    lastParty = now;
+    const endEl = roadmap.querySelector(".road-end");
+    endEl.classList.remove("party"); void endEl.offsetWidth; endEl.classList.add("party");
+    for (let k = 0; k < 3; k++) {
+      const ring = document.createElement("span");
+      ring.className = "party-ring"; ring.style.animationDelay = (k * 0.18) + "s";
+      end.appendChild(ring);
+      setTimeout(() => ring.remove(), 1600);
+    }
+    const c = centre(end);
+    const cv = document.createElement("canvas");
+    cv.className = "party-canvas";
+    const W = Math.min(roadmap.clientWidth, 900), H = 520, dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.cssText = "width:" + W + "px;height:" + H + "px;left:" + (c.x - W / 2) + "px;top:" + (c.y - H * 0.72) + "px";
+    roadmap.appendChild(cv);
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    const ox = W / 2, oy = H * 0.72;
+    const COL = ["#F8B800", "#FFD54F", "#1D3566", "#3D69B8", "#9CC3FF", "#FFFFFF"];
+    const bits = [];
+    for (let i = 0; i < 120; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5, v = 4 + Math.random() * 8;
+      bits.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+        w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, c: COL[(Math.random() * COL.length) | 0], star: Math.random() < 0.25, life: 1 });
+    }
+    const drawStar = (x, y, rad) => {
+      g.beginPath();
+      for (let i = 0; i < 10; i++) { const rr = i % 2 ? rad * 0.45 : rad, an = (Math.PI / 5) * i - Math.PI / 2; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+      g.closePath(); g.fill();
+    };
+    const t0 = performance.now();
+    (function tick(t) {
+      const el = (t - t0) / 1000;
+      g.clearRect(0, 0, W, H);
+      for (const b of bits) {
+        b.vy += 0.22; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        b.life = Math.max(0, 1 - el / 2.4);
+        g.globalAlpha = b.life; g.fillStyle = b.c;
+        if (b.star) { drawStar(b.x, b.y, 5 + b.w * 0.4); }
+        else { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.abs(Math.cos(b.r * 1.3)) + 0.2); g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); }
+      }
+      if (el < 2.4) requestAnimationFrame(tick); else cv.remove();
+    })(t0);
   }
 
   let ticking = false;
